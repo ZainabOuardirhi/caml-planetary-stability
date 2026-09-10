@@ -222,4 +222,4 @@ Results are written to the configured results directory.
 
 ## Release note
 
-No software license is included yet. Add a license once the intended publication and reuse terms are decided.
+No software license is included yet.
