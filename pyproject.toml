@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "caml-planetary-stability"
+version = "0.1.0"
+description = "Short-horizon Transformer evaluation for long-term stability prediction in compact planetary systems"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+where = ["src"]

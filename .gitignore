@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Environments
+.venv/
+venv/
+env/
+caml_env/
+.conda/
+
+# Local configuration
+configs/paths.json
+.env
+
+# Experiment tracking
+wandb/
+
+# Data and model artifacts
+*.parquet
+*.pt
+*.pth
+*.ckpt
+*.tar.gz
+*.zip
+Dataset/
+dataset/
+checkpoints/*.pt
+checkpoints/*.pth
+
+# Generated results
+results/generated/
+final_consistent_evaluation/
+
+# Editors
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
