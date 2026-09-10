@@ -4,6 +4,16 @@ Research code and analysis for long-term stability prediction in compact three-p
 
 The current study uses a temporal Transformer to predict the final long-term stability label and compares the learned prediction with MEGNO under matched observation horizons.
 
+## Approach
+
+<p align="center">
+  <img src="docs/approach_demo.gif" alt="CAML approach overview" width="900">
+</p>
+
+<p align="center">
+  <i>Overview of the CAML workflow from orbital trajectories to stability prediction.</i>
+</p>
+
 ## Scientific questions
 
 1. Can the final long-term stability of a compact three-planet system be predicted from a short observed trajectory?
