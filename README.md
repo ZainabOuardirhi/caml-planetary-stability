@@ -253,147 +253,88 @@ caml-planetary-stability/
 └── tests/
 ```
 
-## Analysis entry points
 
-The repository keeps both the current research notebook and reusable scripts.
+## Public notebooks
+
+The repository contains one focused notebook per analysis task.
 
 ```text
-notebooks/analysis/M_Pacfi_clean_experiments.ipynb
+notebooks/
+├── 00_dataset_overview.ipynb
+├── 01_train_transformer.ipynb
+├── 02_model_benchmark.ipynb
+├── 03_chaos_indicator_ablation.ipynb
+├── 04_prefix_reliability.ipynb
+├── 05_matched_horizon_comparison.ipynb
+├── 06_auc_comparison.ipynb
+├── 07_lead_time_analysis.ipynb
+├── 08_cumulative_detection.ipynb
+└── 09_results_figures.ipynb
+```
+
+The notebooks contain only experiment setup, function calls and visualization. The reusable implementation lives under `src/caml/`.
+
+Development notebooks, scratch analyses and server history are intentionally excluded from the public repository.
+
+## Source code
+
+```text
+src/caml/
+├── data/
+├── models/
+├── training/
+├── evaluation/
+├── analysis/
+├── plots/
+└── workflows.py
+```
+
+`src/caml/workflows.py` provides the high-level functions used by both notebooks and command-line scripts.
+
+## Command-line entry points
+
+```text
+scripts/00_validate_data.py
+scripts/01_export_splits.py
+scripts/02_train_transformer.py
+scripts/03_benchmark_models.py
+scripts/04_chaos_ablation.py
+scripts/05_prefix_reliability.py
 scripts/06_matched_horizon.py
 scripts/07_auc_comparison.py
 scripts/08_lead_time_analysis.py
 scripts/09_cumulative_detection.py
 scripts/10_generate_figures.py
+scripts/11_attention_analysis.py
 ```
-
-The direct code export from the analysis notebook is also kept in:
-
-`notebooks/legacy/M_Pacfi_clean_experiments_export.py`
-
-This file is for traceability. The scripts under `scripts/` are the clearer entry points for reproduction.
-
-## Benchmark entry points
-
-```text
-scripts/03_benchmark_models.py
-results/tables/benchmark_architectures.csv
-src/caml/models/baselines.py
-src/caml/models/external/
-```
-
-The original benchmark notebooks that exist in the CAML working directory can be copied into the repository with:
-
-```bash
-bash scripts/import_server_history.sh
-```
-
-The import script only copies a fixed list of notebooks, model adapters, result CSVs and figures. It does not copy the parquet dataset or checkpoint directories.
 
 ## Checkpoint
 
-Expected file:
+The current downstream analyses use:
 
 ```text
 checkpoints/Megno-Lyapunov_TransformerAttn_best.pt
 ```
 
-To stage the checkpoint from the current CAML server layout:
+The checkpoint is small enough for standard Git tracking in the current project setup.
 
-```bash
-bash scripts/stage_checkpoint.sh
-```
+## Tracked results
 
-Check its size before pushing:
-
-```bash
-ls -lh checkpoints/Megno-Lyapunov_TransformerAttn_best.pt
-```
-
-GitHub rejects individual files above 100 MB. If the checkpoint is larger, use Git LFS or attach it to a release instead of committing it directly.
-
-## Data
-
-The full trajectory dataset is not included in this repository.
-
-Expected local inputs:
+The repository includes the numerical summary tables used during manuscript preparation and the current result figures under:
 
 ```text
-Dataset/dataset_ALL_CHAOS/paramXXXXXXX.parquet
-Dataset/EvolutionParquet/label.csv
-CI1 1_fixed.csv
+results/tables/
+results/figures/
 ```
 
-See `data/README.md`.
-
-## Installation
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-pip install -e .
-```
-
-Create a local configuration:
-
-```bash
-cp configs/paths.example.yaml configs/paths.local.yaml
-```
-
-Edit only the local file. It is ignored by Git.
-
-## Reproducing the main analyses
-
-Validate paths and metadata:
-
-```bash
-python scripts/00_validate_data.py --config configs/paths.local.yaml
-```
-
-Export the deterministic split:
-
-```bash
-python scripts/01_export_splits.py --config configs/paths.local.yaml
-```
-
-Run the matched-horizon comparison:
-
-```bash
-python scripts/06_matched_horizon.py --config configs/paths.local.yaml
-```
-
-Compute the AUC comparison:
-
-```bash
-python scripts/07_auc_comparison.py --config configs/paths.local.yaml
-```
-
-Run the lead-time analysis:
-
-```bash
-python scripts/08_lead_time_analysis.py --config configs/paths.local.yaml
-```
-
-Run cumulative detection:
-
-```bash
-python scripts/09_cumulative_detection.py --config configs/paths.local.yaml
-```
-
-Regenerate figures from saved result tables:
-
-```bash
-python scripts/10_generate_figures.py
-```
+Generated intermediate predictions remain under `results/generated/` and are not committed by default.
 
 ## Reproducibility note
 
-The selected checkpoint must be evaluated with the preprocessing used during its training. In the current notebook, temporal features are normalized per system before selecting the temporal window, and mass scaling is computed from the full filtered metadata table.
+The selected checkpoint must be evaluated with the preprocessing used during training. The current pipeline preserves the original per-system temporal normalization for checkpoint compatibility. Because those statistics are computed before window selection, a strict causal prefix claim requires a future retraining experiment with causal or training-only normalization.
 
-This reproduces the existing checkpoint, but the temporal normalization is not strictly causal for prefix-only inference because statistics can depend on later trajectory values. This point is documented in `docs/reproducibility_notes.md` and should be addressed before making a strict online-prediction claim.
+See `docs/reproducibility_notes.md` for details.
 
 ## Publication status
 
-The repository is intended to accompany the CAML planetary-stability study. Numerical tables marked as reported values should be regenerated from the final frozen dataset, split and checkpoint before public release.
-
-No software license is included yet. Choose a license only after the publication and project IP conditions are settled.
+This repository is being prepared to accompany the CAML planetary-stability study. Final numerical tables should be regenerated from the frozen dataset, split and checkpoint before the public release.

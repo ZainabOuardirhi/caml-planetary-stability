@@ -1,115 +1,52 @@
 # Code map
 
-## Data
+The public notebooks are intentionally thin. Reusable numerical work belongs in `src/caml/`.
 
-`src/caml/data/io.py`
-- labels and masses
-- run ID parsing
-- parquet path mapping
+## High-level workflows
 
-`src/caml/data/preprocessing.py`
-- per-system temporal normalization
-- mass scaling
-- padding and masks
-- physical time axis
+`src/caml/workflows.py` contains the functions used by the public notebooks and command-line scripts:
 
-`src/caml/data/splits.py`
-- deterministic train, validation and test split
+- `dataset_overview`
+- `train_selected_transformer`
+- `run_builtin_benchmark`
+- `run_chaos_ablation`
+- `run_prefix_reliability`
+- `run_matched_horizon`
+- `auc_comparison`
+- `lead_time_analysis`
+- `run_cumulative_detection`
 
-`src/caml/data/dataset.py`
-- PyTorch parquet window dataset
-- fixed-window collation
+## Core modules
 
-## Models
+`src/caml/data/`
+handles metadata, parquet loading, preprocessing, deterministic splitting and fixed-window datasets.
 
-`src/caml/models/transformer.py`
-- vanilla Transformer
-- attention-exposing Transformer used by the selected checkpoint
+`src/caml/models/`
+contains the selected Transformer, built-in temporal baselines and external benchmark adapters.
 
-`src/caml/models/baselines.py`
-- TCN
-- GRU
-- InceptionTime
+`src/caml/training/`
+contains losses and the shared training loop.
 
-`src/caml/models/external/`
-- development adapters for Informer, Pyraformer, Autoformer and FEDformer
+`src/caml/evaluation/`
+contains checkpoint loading, probability conversion, fixed-window inference and classification metrics.
 
-## Training
+`src/caml/analysis/`
+contains prefix summaries, lead-time analysis and cumulative detection utilities.
 
-`src/caml/training/losses.py`
-- focal loss
-- weighted BCE helper
+`src/caml/plots/`
+contains reusable plotting functions.
 
-`src/caml/training/engine.py`
-- shared training and validation loop
-- AdamW and cosine scheduling
-- checkpoint saving
+## Notebook mapping
 
-## Evaluation
-
-`src/caml/evaluation/metrics.py`
-- accuracy, ROC-AUC, AP and confusion matrix
-- explicit stable and unstable probability conventions
-
-`src/caml/evaluation/inference.py`
-- first-window inference
-- fixed-window inference
-- MEGNO threshold prediction
-
-## Analyses
-
-`src/caml/analysis/prefix.py`
-- probability by observed duration
-- prefix reliability summaries
-
-`src/caml/analysis/lead_time.py`
-- MEGNO crossing time
-- pairwise lead time
-- early and late regimes
-
-`src/caml/analysis/cumulative.py`
-- cumulative detection curves
-
-## Main scripts
-
-`00_validate_data.py`
-checks paths, columns and metadata.
-
-`01_export_splits.py`
-writes exact deterministic split files.
-
-`02_train_transformer.py`
-trains the selected architecture with the current report configuration.
-
-`03_benchmark_models.py`
-runs the built-in temporal benchmark and exposes hooks for the external adapters.
-
-`04_chaos_ablation.py`
-runs feature-set configurations listed in `configs/ablation.yaml`.
-
-`05_prefix_reliability.py`
-evaluates model confidence as observed duration increases.
-
-`06_matched_horizon.py`
-computes the 12,800-year Transformer vs MEGNO classification comparison.
-
-`07_auc_comparison.py`
-computes matched-horizon continuous-score ROC-AUC.
-
-`08_lead_time_analysis.py`
-builds the 6,707-system pairwise timing population when the current reported data are reproduced.
-
-`09_cumulative_detection.py`
-evaluates cumulative detection between 12,800 and 100,000 years.
-
-`10_generate_figures.py`
-replots saved result tables.
-
-`11_attention_analysis.py`
-provides the entry point for trajectory-level probability, MEGNO and attention analysis.
-
-`import_server_history.sh`
-copies the original benchmark notebooks, analysis notebooks and selected historical figures from the parent CAML working directory when they are present.
-
-`stage_checkpoint.sh`
-copies the current selected checkpoint into `checkpoints/`.
+| Notebook | Main workflow |
+|---|---|
+| `00_dataset_overview.ipynb` | `dataset_overview` |
+| `01_train_transformer.ipynb` | `train_selected_transformer` |
+| `02_model_benchmark.ipynb` | `run_builtin_benchmark` |
+| `03_chaos_indicator_ablation.ipynb` | `run_chaos_ablation` |
+| `04_prefix_reliability.ipynb` | `run_prefix_reliability` |
+| `05_matched_horizon_comparison.ipynb` | `run_matched_horizon` |
+| `06_auc_comparison.ipynb` | `auc_comparison` |
+| `07_lead_time_analysis.ipynb` | `lead_time_analysis` |
+| `08_cumulative_detection.ipynb` | `run_cumulative_detection` |
+| `09_results_figures.ipynb` | tracked result tables and plotting |

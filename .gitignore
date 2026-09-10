@@ -33,3 +33,10 @@ checkpoints/*
 results/generated/
 outputs/
 final_consistent_evaluation/
+
+# Local research notebooks and scratch work
+notebooks/private/
+notebooks/archive/
+notebooks/legacy/
+notebooks/*development*.ipynb
+notebooks/*scratch*.ipynb
