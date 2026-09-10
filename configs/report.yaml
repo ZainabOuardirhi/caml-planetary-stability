@@ -1,0 +1,58 @@
+seed: 42
+train_seed: 123
+val_test_seed: 456
+
+labels:
+  stable: 1
+  unstable: 0
+
+features:
+  orbital:
+    - a1
+    - e1
+    - i1
+    - Omega1
+    - omega1
+    - M1
+    - a2
+    - e2
+    - i2
+    - Omega2
+    - omega2
+    - M2
+    - a3
+    - e3
+    - i3
+    - Omega3
+    - omega3
+    - M3
+  chaos:
+    - megno
+    - lyapunov
+  masses:
+    - m1
+    - m2
+    - m3
+
+time:
+  years_per_timestep: 100
+  window_size: 128
+  stride: 1
+
+model:
+  input_dim: 23
+  model_dim: 128
+  n_heads: 4
+  n_layers: 4
+  ff_dim: 256
+  dropout: 0.1
+
+decision:
+  p_stable_threshold: 0.897767
+  megno_threshold: 3.0
+  megno_consecutive: 1
+
+cumulative:
+  start_year: 12800
+  stop_year: 100000
+  step_year: 1000

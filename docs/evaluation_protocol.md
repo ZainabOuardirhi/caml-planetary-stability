@@ -1,74 +1,71 @@
 # Evaluation protocol
 
-## Labels
+## Current decision rule
 
-- unstable: 0
-- stable: 1
-
-The Transformer sigmoid output is `P(stable)`.
-
-The current decision rule is:
+The Transformer emits `P(stable)`.
 
 ```text
-P(stable) >= 0.897767  -> stable
-P(stable) <  0.897767  -> unstable
+P(stable) >= 0.897767 -> stable
+otherwise             -> unstable
 ```
 
-The equivalent instability probability boundary is:
+Equivalently:
 
 ```text
 P(unstable) > 0.102233 -> unstable
 ```
 
-These are the same decision boundary.
+MEGNO predicts instability when:
+
+```text
+MEGNO > 3
+```
 
 ## Matched observation horizon
 
-The principal benchmark gives the Transformer and MEGNO the same observed segment.
+Classification uses the same observed interval for both methods.
 
-For systems with at least 128 observations:
+For trajectories with at least 128 samples, both methods receive the first 128 samples, corresponding to 12,800 years.
+
+For shorter non-empty trajectories, both methods use all available samples. The Transformer pads the remaining positions and masks them.
+
+## ROC-AUC comparison
+
+Continuous scores are used:
 
 ```text
-observations 1 ... 128
-          |
-          +--> Transformer -> final stability prediction
-          |
-          +--> MEGNO > 3?  -> final stability prediction
+Transformer = P(unstable)
+MEGNO = maximum MEGNO observed in the matched horizon
 ```
 
-The physical duration is 12,800 years.
+Unstable is treated as the positive class for this comparison.
 
-For a shorter non-empty system, both methods use all available observations.
+## Pairwise timing
 
-## MEGNO baseline
+The pairwise timing population contains systems that satisfy all of:
 
-Within the matched horizon:
+```text
+true label = unstable
+Transformer prediction = unstable
+MEGNO eventually crosses 3
+```
 
-- if any observed MEGNO value exceeds 3, predict unstable
-- otherwise predict stable
-
-For ROC-AUC comparisons, the continuous MEGNO score is the maximum MEGNO value reached within the matched horizon.
-
-## Timing analysis
-
-Timing is evaluated separately from matched-horizon classification.
-
-For true unstable systems correctly identified by both methods:
+For these systems:
 
 ```text
 lead_time = t_MEGNO - t_DL
 ```
 
-- positive: Transformer prediction precedes MEGNO crossing
-- negative: MEGNO crosses first
+## Cumulative experiment
 
-## Cumulative detection
+The cumulative analysis evaluates time points:
 
-The cumulative curve begins at 12,800 years and is evaluated every 1,000 years through 100,000 years.
+```text
+12,800, 13,800, 14,800, ..., 99,800, 100,000 years
+```
 
-At time `tau`:
+At each time, the Transformer uses the most recent 128 observations ending at the current point. Future timesteps are not included in the window.
 
-- the Transformer uses only observations available by `tau`
-- the evaluated Transformer window contains the latest 128 observations ending at `tau`
-- MEGNO is counted after its first threshold crossing
-- a detected system remains counted at all subsequent times
+MEGNO is counted after the first threshold crossing.
+
+The denominator is the number of non-empty true unstable test systems.

@@ -1,6 +1,6 @@
-# Data
+# Data layout
 
-The dataset is not committed to the repository.
+The full CAML dataset is not committed.
 
 Expected inputs:
 
@@ -17,28 +17,34 @@ CI1 1_fixed.csv
 
 ## Labels
 
-Required columns:
+`label.csv` must contain:
 
-- `runstring`
-- `charline_stability`
+```text
+runstring
+charline_stability
+```
 
 Current convention:
 
-- `0`: unstable
-- `1`: stable
+```text
+0 = unstable
+1 = stable
+```
 
-## Mass table
+## Masses
 
-Required columns:
+The mass file must contain:
 
-- `runstring`
-- `m1`
-- `m2`
-- `m3`
+```text
+runstring
+m1
+m2
+m3
+```
 
-## Parquet trajectories
+## Temporal columns
 
-The current C+MEGNO+Lyapunov checkpoint expects the following temporal columns:
+The selected C + MEGNO + Lyapunov checkpoint uses:
 
 ```text
 a1 e1 i1 Omega1 omega1 M1
@@ -47,6 +53,6 @@ a3 e3 i3 Omega3 omega3 M3
 megno lyapunov
 ```
 
-If present, `temps` is used as the physical time coordinate.
+`temps` is used when available as the physical time coordinate.
 
-The current analysis uses 100 years per model timestep.
+The current model uses a 128-timestep window. One timestep corresponds to 100 physical years.

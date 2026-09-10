@@ -4,9 +4,19 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "caml-planetary-stability"
-version = "0.1.0"
-description = "Short-horizon Transformer evaluation for long-term stability prediction in compact planetary systems"
+version = "0.2.0"
+description = "Temporal learning and instability analysis for compact planetary systems"
 requires-python = ">=3.10"
+dependencies = [
+  "numpy",
+  "pandas",
+  "pyarrow",
+  "matplotlib",
+  "scikit-learn",
+  "torch",
+  "tqdm",
+  "PyYAML"
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]

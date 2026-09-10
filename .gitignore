@@ -1,44 +1,35 @@
-# Python
 __pycache__/
 *.py[cod]
 *.egg-info/
-.pytest_cache/
 .ipynb_checkpoints/
-
-# Environments
+.pytest_cache/
 .venv/
 venv/
 env/
 caml_env/
 .conda/
-
-# Local configuration
-configs/paths.json
-.env
-
-# Experiment tracking
-wandb/
-
-# Data and model artifacts
-*.parquet
-*.pt
-*.pth
-*.ckpt
-*.tar.gz
-*.zip
-Dataset/
-dataset/
-checkpoints/*.pt
-checkpoints/*.pth
-
-# Generated results
-results/generated/
-final_consistent_evaluation/
-
-# Editors
 .vscode/
 .idea/
-
-# OS
 .DS_Store
 Thumbs.db
+
+configs/paths.local.yaml
+.env
+wandb/
+
+Dataset/
+dataset/
+data/raw/
+data/private/
+CI1*.csv
+*.parquet
+*.tar.gz
+*.zip
+
+checkpoints/*
+!checkpoints/README.md
+!checkpoints/Megno-Lyapunov_TransformerAttn_best.pt
+
+results/generated/
+outputs/
+final_consistent_evaluation/

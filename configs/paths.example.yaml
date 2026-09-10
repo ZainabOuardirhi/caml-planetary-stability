@@ -1,0 +1,5 @@
+parquet_dir: /path/to/CAML/Dataset/dataset_ALL_CHAOS
+labels_path: /path/to/CAML/Dataset/EvolutionParquet/label.csv
+masses_path: /path/to/CAML/CI1_1_fixed.csv
+checkpoint_path: /path/to/CAML/ckpts_bench/Megno-Lyapunov_TransformerAttn_best.pt
+results_dir: results/generated

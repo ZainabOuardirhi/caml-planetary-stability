@@ -1,81 +1,136 @@
-# Short-horizon prediction of long-term planetary stability
+# CAML Planetary Stability
 
-This repository contains the evaluation pipeline used to study long-term stability prediction in compact three-planet systems with a temporal Transformer.
+Research code and analysis for long-term stability prediction in compact three-planet systems from short segments of N-body orbital evolution.
 
-The current checkpoint uses orbital evolution, MEGNO, Lyapunov information, and planetary masses. The main evaluation asks whether the final long-term stability label can be predicted from a short observed segment of the dynamical evolution.
+The current study uses a temporal Transformer to predict the final long-term stability label and compares the learned prediction with MEGNO under matched observation horizons.
 
-## Scientific question
+## Scientific questions
 
-For a compact three-planet system, how much information about the final stability outcome is already present in the early orbital evolution?
+1. Can the final long-term stability of a compact three-planet system be predicted from a short observed trajectory?
+2. Which temporal architecture gives the strongest predictive performance under the same training protocol?
+3. How much observed evolution is required before the prediction becomes reliable?
+4. How does a learned stability prediction compare with the first MEGNO instability crossing?
+5. Does the relative timing change between early and late instabilities?
 
-The main comparison uses the same observed interval for the learned model and for a MEGNO threshold baseline.
+## Label and probability convention
 
-- Ground truth: final label from the long-term N-body simulation
-- Stable label: `1`
-- Unstable label: `0`
-- Temporal sampling: 100 years per timestep
-- Transformer window: 128 timesteps, corresponding to 12,800 years
-- Transformer output: `P(stable)`
-- Final decision boundary: `P(stable) >= 0.897767` predicts stable
-- Equivalent instability boundary: `P(unstable) > 0.102233` predicts unstable
-- MEGNO baseline: `MEGNO > 3` predicts unstable
+```text
+0 = unstable
+1 = stable
+```
 
-The stability and instability values above are one decision boundary written in two equivalent probability conventions.
+The network output is:
+
+```text
+P(stable) = sigmoid(logit)
+P(unstable) = 1 - P(stable)
+```
+
+The final decision threshold used in the current matched-horizon analysis is:
+
+```text
+P(stable) >= 0.897767  -> stable
+P(stable) <  0.897767  -> unstable
+```
+
+The same boundary written as an instability probability is:
+
+```text
+P(unstable) > 0.102233 -> unstable
+```
+
+This is one threshold, expressed in two equivalent probability conventions.
 
 ## Input representation
 
-Each timestep contains the orbital elements of three planets:
+For each of three planets, the temporal state contains:
 
-`a, e, i, Omega, omega, M`
+```text
+a, e, i, Omega, omega, M
+```
 
-for each planet, together with:
+This gives 18 orbital features. The selected checkpoint additionally uses:
 
-- MEGNO
-- Lyapunov indicator
-- three planetary masses appended to every timestep
+```text
+MEGNO
+Lyapunov exponent
+m1, m2, m3
+```
 
-The current checkpoint therefore uses 23 input features per timestep.
+The masses are appended to every timestep after scaling.
 
-## Model
+Current input dimension:
 
-The current model is an attention-based Transformer with:
+```text
+18 orbital + MEGNO + Lyapunov + 3 masses = 23
+```
 
-- model dimension: 128
-- attention heads: 4
-- encoder layers: 4
-- feed-forward dimension: 256
-- dropout: 0.1
-- input window: 128 timesteps
+## Temporal convention
 
-The checkpoint used in the current analysis is:
+```text
+1 timestep = 100 physical years
+window size = 128 timesteps
+observation horizon = 12,800 years
+```
 
-`Megno-Lyapunov_TransformerAttn_best.pt`
+The selected attention Transformer has:
 
-The checkpoint itself is not included in this repository.
+```text
+d_model = 128
+heads = 4
+encoder layers = 4
+feed-forward dimension = 256
+dropout = 0.1
+```
 
-## Matched-horizon evaluation
+## Current evaluation protocol
 
-For the principal comparison, the Transformer and MEGNO use the same available observation interval.
+### Matched-horizon classification
 
-For trajectories with at least 128 observations:
+The main classification comparison uses the same observed information for both methods.
 
-- Transformer: one prediction from observations 1 to 128
-- MEGNO: threshold crossing evaluated only within observations 1 to 128
+For systems with at least 128 observations:
 
-For shorter non-empty trajectories:
+```text
+first 12,800 years
+        |
+        +--> Transformer -> final stability label
+        |
+        +--> MEGNO > 3?  -> final stability label
+```
 
-- all available observations are used
-- the Transformer input is padded and masked
-- MEGNO is evaluated over the same available interval
+For shorter non-empty systems, all available observations are used. The Transformer pads and masks the missing positions. MEGNO is evaluated over the same available interval.
 
-Both predictions are compared with the final long-term simulation label.
+The reference label is always the final long-term simulation label.
 
-Current matched-horizon test results over 9,999 non-empty systems:
+### Timing comparison
 
-| Method | Accuracy |
-|---|---:|
-| Transformer | 0.8878 |
-| MEGNO threshold | 0.7329 |
+Timing is treated as a separate question.
+
+For true unstable systems that the Transformer predicts correctly and for which MEGNO eventually crosses 3:
+
+```text
+lead time = t_MEGNO - t_DL
+```
+
+Positive lead means the Transformer prediction occurs before the MEGNO crossing. Negative lead means MEGNO crosses first.
+
+### Cumulative detection
+
+The cumulative experiment starts at 12,800 years and continues to 100,000 years in 1,000-year increments.
+
+At each evaluation time, the Transformer receives only data available up to that time. Because the checkpoint was trained with 128-step windows, later evaluations use the most recent 128 observations ending at the current time.
+
+A system remains counted after its first detection.
+
+## Main matched-horizon results
+
+Test population: 9,999 non-empty systems.
+
+| Method | Accuracy | ROC-AUC |
+|---|---:|---:|
+| Transformer | 0.8878 | 0.9431 |
+| MEGNO | 0.7329 | 0.8654 |
 
 Transformer confusion matrix, rows and columns ordered as `[unstable, stable]`:
 
@@ -91,99 +146,186 @@ MEGNO confusion matrix under the same observed horizon:
  [  91, 2168]]
 ```
 
-These values correspond to the current working analysis and should be regenerated from the released data and checkpoint before the archival publication release.
+The AUC comparison uses continuous scores on the same horizon:
 
-## Timing analysis
+```text
+Transformer score = P(unstable)
+MEGNO score = maximum observed MEGNO
+```
 
-A separate timing analysis is used only after the matched-horizon classification experiment.
+## Timing result
 
-For true unstable systems correctly identified as unstable by both methods:
+Pairwise population:
 
-- `t_DL` is the Transformer decision time at the end of the observed interval, at most 12,800 years
-- `t_MEGNO` is the first later or earlier crossing of `MEGNO > 3` in the available trajectory
-- lead time is `t_MEGNO - t_DL`
-- positive lead means the Transformer predicts instability before the MEGNO crossing
-- negative lead means MEGNO crosses first
+```text
+true unstable
+AND Transformer correctly predicts unstable
+AND MEGNO eventually crosses 3
+```
 
-Current pairwise population: 6,707 systems.
+Current result:
 
-- Transformer earlier: 24.06%
-- MEGNO earlier: 75.80%
-- same time: 9 systems
-- median lead: approximately -8,300 years
+| Quantity | Value |
+|---|---:|
+| Pairwise systems | 6,707 |
+| Transformer earlier | 1,614 |
+| Transformer earlier | 24.06% |
+| MEGNO earlier | 5,084 |
+| MEGNO earlier | 75.80% |
+| Same time | 9 |
+| Median lead | -8,300 years |
+| Mean lead | -1,430 years |
 
-This timing result and the matched-horizon classification result answer different questions. The first measures when an instability signal appears. The second measures how well the final long-term label can be inferred from the same short observation interval.
+The overall timing result does not imply that the Transformer is generally earlier than MEGNO. Its main advantage is predictive classification at a short observation horizon. Timing becomes more interesting for late MEGNO crossings.
 
-## Cumulative detection analysis
+## Early and late regimes
 
-The cumulative analysis follows the fraction of true unstable systems detected between 12,800 and 100,000 years.
+Using tertiles of the MEGNO crossing time in the pairwise population:
 
-Evaluation times are spaced by 1,000 years.
+| Regime | N | Median lead | Transformer earlier | MEGNO earlier |
+|---|---:|---:|---:|---:|
+| Early | 2,309 | -12,100 years | 0.00% | 99.87% |
+| Late | 2,218 | +7,800 years | 72.77% | 27.01% |
 
-For the Transformer, each evaluation after 12,800 years uses the most recent 128 observations ending at the current evaluation time. No timestep after the current evaluation time is included in the model window.
+This supports a more specific interpretation: MEGNO is dominant for early crossings, while the learned model can precede MEGNO for a substantial fraction of later crossings.
 
-For MEGNO, a system enters the cumulative count after its first `MEGNO > 3` crossing.
+## Temporal architecture benchmark
 
-The script is available at:
+The development benchmark compares recurrent, convolutional and Transformer-based temporal architectures using the same data split and optimization protocol.
 
-`scripts/run_cumulative_detection.py`
+| Model | ROC-AUC | AP | Accuracy |
+|---|---:|---:|---:|
+| TCN | 0.935 | 0.980 | 0.860 |
+| GRU | 0.931 | 0.979 | 0.851 |
+| InceptionTime | 0.933 | 0.979 | 0.859 |
+| Informer | 0.932 | 0.978 | 0.865 |
+| Pyraformer | 0.936 | 0.980 | 0.876 |
+| FEDformer | 0.556 | 0.821 | 0.771 |
+| Autoformer | 0.930 | 0.737 | 0.863 |
+| Transformer | 0.939 | 0.981 | 0.871 |
+| Transformer + Attention | 0.943 | 0.982 | 0.875 |
 
-## Important preprocessing note
+The exact reported table is stored in `results/tables/benchmark_architectures.csv`.
 
-The current checkpoint was trained with per-system normalization. In the original pipeline, the mean and standard deviation are computed from the available full trajectory before the temporal window is selected.
+The external model adapters used during development are retained under `src/caml/models/external/`. The upstream Informer, Pyraformer, Autoformer and FEDformer repositories are not copied into this project.
 
-This keeps evaluation consistent with the trained checkpoint, but it means a strict causal interpretation of a prefix-only experiment requires care because future trajectory statistics can influence normalization.
+## Chaos-indicator ablation
 
-For a publication-quality causal early-prediction claim, a retrained version should use either:
+The analysis also evaluates combinations of orbital features and chaos indicators:
 
-1. normalization statistics learned from the training set only, or
-2. normalization computed only from the observations available at the prediction time.
+```text
+C = orbital features
+M = MEGNO
+L = Lyapunov
+P = PACFI
+D = PseudoDiffExpo
+```
 
-The repository keeps the current checkpoint-compatible pipeline and documents this point explicitly.
+The reported ablation table is stored in:
+
+`results/tables/chaos_indicator_ablation.csv`
+
+The current downstream checkpoint uses `C + M + L`.
 
 ## Repository structure
 
 ```text
 caml-planetary-stability/
-├── README.md
-├── pyproject.toml
-├── requirements.txt
-├── .gitignore
 ├── configs/
-│   └── paths.example.json
 ├── data/
-│   └── README.md
 ├── checkpoints/
-│   └── README.md
 ├── docs/
-│   ├── evaluation_protocol.md
-│   └── reproducibility_notes.md
 ├── notebooks/
-│   └── final_evaluation.ipynb
+│   ├── analysis/
+│   ├── benchmark/
+│   └── legacy/
 ├── results/
-│   ├── README.md
-│   └── matched_horizon_metrics.csv
+│   ├── figures/
+│   └── tables/
 ├── scripts/
-│   ├── run_matched_horizon.py
-│   └── run_cumulative_detection.py
-└── src/
-    └── caml_stability/
-        ├── __init__.py
-        ├── data.py
-        ├── evaluation.py
-        ├── metrics.py
-        └── model.py
+├── src/caml/
+│   ├── data/
+│   ├── models/
+│   ├── training/
+│   ├── evaluation/
+│   ├── analysis/
+│   └── plots/
+└── tests/
 ```
 
-## Data layout
+## Analysis entry points
 
-The data are not included. The expected layout is described in `data/README.md`.
+The repository keeps both the current research notebook and reusable scripts.
 
-Each system is stored as a parquet trajectory and identified from the numeric part of `runstring`.
+```text
+notebooks/analysis/M_Pacfi_clean_experiments.ipynb
+scripts/06_matched_horizon.py
+scripts/07_auc_comparison.py
+scripts/08_lead_time_analysis.py
+scripts/09_cumulative_detection.py
+scripts/10_generate_figures.py
+```
+
+The direct code export from the analysis notebook is also kept in:
+
+`notebooks/legacy/M_Pacfi_clean_experiments_export.py`
+
+This file is for traceability. The scripts under `scripts/` are the clearer entry points for reproduction.
+
+## Benchmark entry points
+
+```text
+scripts/03_benchmark_models.py
+results/tables/benchmark_architectures.csv
+src/caml/models/baselines.py
+src/caml/models/external/
+```
+
+The original benchmark notebooks that exist in the CAML working directory can be copied into the repository with:
+
+```bash
+bash scripts/import_server_history.sh
+```
+
+The import script only copies a fixed list of notebooks, model adapters, result CSVs and figures. It does not copy the parquet dataset or checkpoint directories.
+
+## Checkpoint
+
+Expected file:
+
+```text
+checkpoints/Megno-Lyapunov_TransformerAttn_best.pt
+```
+
+To stage the checkpoint from the current CAML server layout:
+
+```bash
+bash scripts/stage_checkpoint.sh
+```
+
+Check its size before pushing:
+
+```bash
+ls -lh checkpoints/Megno-Lyapunov_TransformerAttn_best.pt
+```
+
+GitHub rejects individual files above 100 MB. If the checkpoint is larger, use Git LFS or attach it to a release instead of committing it directly.
+
+## Data
+
+The full trajectory dataset is not included in this repository.
+
+Expected local inputs:
+
+```text
+Dataset/dataset_ALL_CHAOS/paramXXXXXXX.parquet
+Dataset/EvolutionParquet/label.csv
+CI1 1_fixed.csv
+```
+
+See `data/README.md`.
 
 ## Installation
-
-Create a dedicated environment and install the repository:
 
 ```bash
 python -m venv .venv
@@ -192,34 +334,66 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
-Copy the example path configuration:
+Create a local configuration:
 
 ```bash
-cp configs/paths.example.json configs/paths.json
+cp configs/paths.example.yaml configs/paths.local.yaml
 ```
 
-Then edit the local paths in `configs/paths.json`.
+Edit only the local file. It is ignored by Git.
 
 ## Reproducing the main analyses
 
-Matched-horizon classification:
+Validate paths and metadata:
 
 ```bash
-python scripts/run_matched_horizon.py --config configs/paths.json
+python scripts/00_validate_data.py --config configs/paths.local.yaml
 ```
 
-Cumulative detection:
+Export the deterministic split:
 
 ```bash
-python scripts/run_cumulative_detection.py --config configs/paths.json
+python scripts/01_export_splits.py --config configs/paths.local.yaml
 ```
 
-Results are written to the configured results directory.
+Run the matched-horizon comparison:
 
-## Evaluation notebook
+```bash
+python scripts/06_matched_horizon.py --config configs/paths.local.yaml
+```
 
-`notebooks/final_evaluation.ipynb` is the publication-oriented notebook focused on the matched-horizon and cumulative analyses. Exploratory notebooks with superseded threshold experiments are intentionally not included in the public repository.
+Compute the AUC comparison:
 
-## Release note
+```bash
+python scripts/07_auc_comparison.py --config configs/paths.local.yaml
+```
 
-No software license is included yet.
+Run the lead-time analysis:
+
+```bash
+python scripts/08_lead_time_analysis.py --config configs/paths.local.yaml
+```
+
+Run cumulative detection:
+
+```bash
+python scripts/09_cumulative_detection.py --config configs/paths.local.yaml
+```
+
+Regenerate figures from saved result tables:
+
+```bash
+python scripts/10_generate_figures.py
+```
+
+## Reproducibility note
+
+The selected checkpoint must be evaluated with the preprocessing used during its training. In the current notebook, temporal features are normalized per system before selecting the temporal window, and mass scaling is computed from the full filtered metadata table.
+
+This reproduces the existing checkpoint, but the temporal normalization is not strictly causal for prefix-only inference because statistics can depend on later trajectory values. This point is documented in `docs/reproducibility_notes.md` and should be addressed before making a strict online-prediction claim.
+
+## Publication status
+
+The repository is intended to accompany the CAML planetary-stability study. Numerical tables marked as reported values should be regenerated from the final frozen dataset, split and checkpoint before public release.
+
+No software license is included yet. Choose a license only after the publication and project IP conditions are settled.

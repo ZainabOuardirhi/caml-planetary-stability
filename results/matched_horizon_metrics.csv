@@ -1,3 +1,0 @@
-method,accuracy,cm_unstable_unstable,cm_unstable_stable,cm_stable_unstable,cm_stable_stable
-Transformer,0.8878,6994,746,376,1883
-MEGNO,0.7329,5160,2580,91,2168

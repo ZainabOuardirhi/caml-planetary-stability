@@ -1,5 +1,9 @@
 # Results
 
-Generated figures and tables should be written to `results/generated/`.
+`tables/` contains the numerical summaries currently used in manuscript preparation.
 
-The tracked CSV in this directory records the current matched-horizon summary used during manuscript preparation. Regenerate it from the released dataset/checkpoint before final publication.
+`figures/` contains the corresponding analysis figures extracted from the current working notebook plus the latest cumulative detection figure.
+
+Files under `results/generated/` are intentionally ignored. They are created when the scripts are rerun on the research dataset.
+
+Before public release, regenerate the tracked numerical tables from the final frozen dataset and checkpoint.

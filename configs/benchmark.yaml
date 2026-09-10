@@ -1,0 +1,20 @@
+models:
+  - tcn
+  - gru
+  - inceptiontime
+  - transformer
+  - transformer_attn
+  - informer
+  - pyraformer
+  - autoformer
+  - fedformer
+
+training:
+  epochs: 150
+  batch_size: 16
+  learning_rate: 0.0001
+  weight_decay: 0.0001
+  scheduler: cosine
+  seeds: [42, 43, 44, 45, 46]
+
+window_size: 128

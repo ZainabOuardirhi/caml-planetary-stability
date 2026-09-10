@@ -1,0 +1,3 @@
+method,n,accuracy,roc_auc_unstable,cm_uu,cm_us,cm_su,cm_ss
+Transformer,9999,0.887789,0.9431,6994,746,376,1883
+MEGNO,9999,0.732873,0.8654,5160,2580,91,2168

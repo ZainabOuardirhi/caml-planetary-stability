@@ -1,0 +1,10 @@
+model,architecture,roc_auc,ap,accuracy
+TCN,Temporal CNN,0.935,0.980,0.860
+GRU,Recurrent Network,0.931,0.979,0.851
+InceptionTime,Multi-scale CNN,0.933,0.979,0.859
+Informer,Sparse Transformer,0.932,0.978,0.865
+Pyraformer,Pyramidal Transformer,0.936,0.980,0.876
+FEDformer,Frequency-based Transformer,0.556,0.821,0.771
+Autoformer,Decomposition Transformer,0.930,0.737,0.863
+Transformer,Self-attention Transformer,0.939,0.981,0.871
+Transformer + Attention,Proposed model,0.943,0.982,0.875

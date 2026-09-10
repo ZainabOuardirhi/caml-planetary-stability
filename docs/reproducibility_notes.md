@@ -1,30 +1,36 @@
 # Reproducibility notes
 
-## Exact split
+## Split
 
-The current notebook reproduces the existing split logic:
+The current experiment uses the historical deterministic split:
 
-1. sample 80% of systems with `random_state=123` for training
-2. split the remaining 20% equally using `random_state=456`
+```text
+train: sample 80% with random_state = 123
+validation/test: split the remaining 20% with random_state = 456
+```
 
-Exporting the exact test runstrings is recommended for the publication release.
+The final release should also commit the exact runstring lists for train, validation and test.
 
-## Per-system normalization
+## Mass scaling
 
-The current checkpoint uses per-system z-score normalization before temporal window selection.
+For compatibility with the existing checkpoint, the current notebook computes the mass mean and standard deviation from the complete filtered metadata table.
 
-This is kept in the repository because it is required for checkpoint compatibility.
+This should not be silently changed when reproducing the current checkpoint.
 
-For strict causal prefix inference, this preprocessing has a limitation: normalization statistics can depend on trajectory values later than the prediction time.
+## Temporal normalization
 
-A future leakage-free release should retrain the model using normalization that depends only on training data or on the observations available at prediction time.
+Temporal features are z-score normalized per system before a temporal window is extracted.
 
-## Random evaluation windows
+For a strict online or causal prefix claim, this is a limitation because normalization statistics can depend on values later in the trajectory.
 
-Earlier experiments randomly sampled 128-step windows for long trajectories, including validation/test evaluation.
+The current code preserves checkpoint-compatible preprocessing. A future causal retraining experiment should estimate normalization from training data only, or from the observations available at the prediction time.
 
-The final matched-horizon protocol avoids that source of randomness by using the first observed interval explicitly.
+## Short trajectories
 
-## Data release
+Non-empty trajectories shorter than 128 samples are retained. They are padded to 128 and the artificial positions are masked.
 
-The large parquet dataset, trained checkpoints, and experiment tracking files are intentionally excluded from Git.
+Empty trajectories have no temporal information and are excluded from the matched-horizon evaluation.
+
+## Historical analyses
+
+The development notebook contains superseded threshold experiments. The current protocol is identified explicitly in the README and in the final analysis scripts.

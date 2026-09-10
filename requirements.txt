@@ -5,4 +5,6 @@ matplotlib
 scikit-learn
 torch
 tqdm
+PyYAML
 jupyter
+pytest
